@@ -36,7 +36,7 @@ export const userRegistration = async (
     });
 
     if (existinguUser) {
-      return next(new ValidationError("User with this email already exists"));
+      return next(new ValidationError("User with this email already exists.."));
     }
 
     await checkOtpRestrictions(email, next);
@@ -196,7 +196,7 @@ export const refreshToken = async (
     } else if (decoded.role === "user") {
       setCookie(res, "accessToken", newAccessToken);
     }
-    console.log(decoded.role,"Role")
+    console.log(decoded.role, "Role")
     req.role = decoded.role;
     return res.status(201).json({ success: true });
   } catch (error) {
@@ -543,29 +543,29 @@ export const addUserAddress = async (
     if (!label || !name || !street || !city || !zip || !country) {
       return next(new ValidationError("All fields are required"));
     }
-   if (isDefault) {
-    await prisma.address.updateMany({
-      where: {
-        userId,
-        isDefault : true
-      },
+    if (isDefault) {
+      await prisma.address.updateMany({
+        where: {
+          userId,
+          isDefault: true
+        },
+        data: {
+          isDefault: false
+        }
+      })
+    }
+    const newAddress = await prisma.address.create({
       data: {
-        isDefault : false
+        label,
+        name,
+        street,
+        city,
+        zip,
+        country,
+        isDefault,
+        userId
       }
     })
-   }
-   const newAddress = await prisma.address.create({
-    data: {
-      label,
-      name,
-      street,
-      city,
-      zip,
-      country,
-      isDefault,
-      userId
-    }
-   })
     res.status(201).json({
       success: true,
       address: newAddress,
@@ -587,7 +587,7 @@ export const deleteUserAddress = async (
       return next(new ValidationError("Address ID is required"));
     }
     const existingAddress = await prisma.address.findFirst({
-      where: { id: addressId ,userId},
+      where: { id: addressId, userId },
     });
     if (!existingAddress) {
       return next(new NotFoundError("Address not found"));
@@ -604,7 +604,7 @@ export const deleteUserAddress = async (
   }
 };
 
-export const getUserAddresses = async(
+export const getUserAddresses = async (
   req: any,
   res: Response,
   next: NextFunction
@@ -749,7 +749,7 @@ export const updateUserProfile = async (
     if (updatedUser) {
       // Security: Remove password before sending to frontend
       const { password: _, ...userWithoutPassword } = updatedUser;
-      
+
       res.status(200).json({
         success: true,
         message: "Profile updated successfully",
@@ -854,7 +854,7 @@ export const adminLogin = async (
     }
 
     const isAdmin = user.role === "admin";
-    if(!isAdmin){
+    if (!isAdmin) {
       // sendLog({
       //   type: "error",
       //   message: `Unauthorized access attempt: ${user.name}`,
@@ -862,7 +862,7 @@ export const adminLogin = async (
       // })
       return next(new ValidationError("You are not admin"));
     }
-    
+
     // sendLog({
     //   type: "success",
     //   message: `Admin login successful: ${email}`,
@@ -872,21 +872,21 @@ export const adminLogin = async (
     res.clearCookie("seller-access-token");
     res.clearCookie("seller-refresh-token");
 
-    const accessToken = jwt.sign({id: user.id, role:  "admin"}, process.env.JWT_ACCESS_SECRET as string, { expiresIn: "15m" });
-    const refreshToken = jwt.sign({id: user.id, role: "admin"}, process.env.JWT_REFRESH_SECRET as string, { expiresIn: "7d" });
-    setCookie(res,"accessToken",accessToken)
-    setCookie(res,"refreshToken",refreshToken)
-    
+    const accessToken = jwt.sign({ id: user.id, role: "admin" }, process.env.JWT_ACCESS_SECRET as string, { expiresIn: "15m" });
+    const refreshToken = jwt.sign({ id: user.id, role: "admin" }, process.env.JWT_REFRESH_SECRET as string, { expiresIn: "7d" });
+    setCookie(res, "accessToken", accessToken)
+    setCookie(res, "refreshToken", refreshToken)
+
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      user:{
+      user: {
         id: user.id,
         name: user.name,
         email: user.email,
       }
     })
-    
+
   } catch (error) {
     next(error);
   }
