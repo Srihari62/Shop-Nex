@@ -88,30 +88,44 @@ export const getProductById = async (req: Request, res: Response) => {
 // --- SELLER (SHOP) CONTROLLERS ---
 export const getAllSellers = async (req: Request, res: Response) => {
   try {
-    const sellers = await prisma.shops.findMany({
+    const shops = await prisma.shops.findMany({
       orderBy: { createdAt: "desc" },
       include: {
-        sellers: {
-          select: { name: true, email: true, id: true }
-        },
         avatar: true,
         _count: {
           select: { products: true }
         }
       }
     });
+
+    const sellerIds = Array.from(
+      new Set(shops.map((shop) => shop.sellerId).filter(Boolean))
+    );
+    const sellerRecords = sellerIds.length
+      ? await prisma.sellers.findMany({
+          where: { id: { in: sellerIds } },
+          select: { name: true, email: true, id: true }
+        })
+      : [];
+    const sellerMap = new Map(sellerRecords.map((seller) => [seller.id, seller]));
+
+    const sellers = shops.map((shop) => ({
+      ...shop,
+      sellers: sellerMap.get(shop.sellerId) ?? null
+    }));
+
     res.status(200).json({ success: true, sellers });
   } catch (error: any) {
+    console.error("getAllSellers error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
 export const getSellerById = async (req: Request, res: Response) => {
   try {
-    const seller = await prisma.shops.findUnique({
+    const shop = await prisma.shops.findUnique({
       where: { id: req.params.id },
       include: {
-        sellers: true,
         avatar: true,
         followers: true,
         reviews: true,
@@ -122,12 +136,20 @@ export const getSellerById = async (req: Request, res: Response) => {
         }
       }
     });
-    if (!seller) {
+    if (!shop) {
       res.status(404).json({ message: "Seller/Shop not found" });
       return;
     }
-    res.status(200).json({ success: true, seller });
+
+    const owner = shop.sellerId
+      ? await prisma.sellers.findUnique({
+          where: { id: shop.sellerId }
+        })
+      : null;
+
+    res.status(200).json({ success: true, seller: { ...shop, sellers: owner } });
   } catch (error: any) {
+    console.error("getSellerById error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

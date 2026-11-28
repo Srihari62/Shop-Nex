@@ -81,9 +81,16 @@ const getServiceUrl = (serviceName: string, port: number) => {
   }
 };
 
-const createProxyMiddleware = (serviceUrl: string, serviceName: string) => {
+const createProxyMiddleware = (
+  serviceUrl: string,
+  serviceName: string,
+  preserveOriginalUrl = false,
+) => {
   return proxy(serviceUrl, {
     timeout: 30000,
+    ...(preserveOriginalUrl
+      ? { proxyReqPathResolver: (req: express.Request) => req.originalUrl }
+      : {}),
     proxyReqOptDecorator: (
       proxyReqOpts: { headers: any },
       srcReq: { ip: any; get: (argo: string) => any },
@@ -138,6 +145,14 @@ app.use(
 app.use(
   "/auth",
   createProxyMiddleware(getServiceUrl("auth-service", 6001), "auth-service"),
+);
+app.use(
+  "/api",
+  createProxyMiddleware(
+    getServiceUrl("auth-service", 6001),
+    "auth-service",
+    true,
+  ),
 );
 
 app.use(

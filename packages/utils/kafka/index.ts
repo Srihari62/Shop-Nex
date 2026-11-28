@@ -19,6 +19,8 @@ const apiSecret = getEnv("KAFKA_API_SECRET");
 const kafkaConfig: KafkaConfig = {
   clientId: "kafka-service",
   brokers: [broker],
+  connectionTimeout: 10000,
+  authenticationTimeout: 10000,
 };
 
 if (apiKey && apiSecret) {
